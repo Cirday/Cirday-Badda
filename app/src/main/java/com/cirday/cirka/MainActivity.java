@@ -17,13 +17,19 @@ import android.webkit.GeolocationPermissions;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.ServiceWorkerClient;
+import android.webkit.ServiceWorkerController;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.InputStream;
 import java.util.Locale;
 
-/* Cirday: bogga cirday.com/cirka oo WebView ku jira, iyo dareemayaasha taleefanka oo si toos ah loogu gudbiyo (sida Sky Map iyo Stellarium) */
+/* Cirday (Android): app-ka oo dhan wuxuu ku jiraa gudaha (assets/www), internet la'aanna wuu shaqeeyaa.
+   Codsiyada cirday.com waxaa laga bixiyaa faylasha gudaha; wixii aan gudaha ku jirin (cimilada, dhulka) internetka ayaa laga keenaa.
+   Dareemayaasha taleefanka si toos ah ayaa loogu gudbiyaa (sida Sky Map iyo Stellarium). */
 public class MainActivity extends Activity implements SensorEventListener {
     private static final String HOME = "https://cirday.com/cirka/";
     private WebView web;
@@ -62,8 +68,17 @@ public class MainActivity extends Activity implements SensorEventListener {
         s.setGeolocationEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " CirdayApp/1.1");
+        s.setUserAgentString(s.getUserAgentString() + " CirdayApp/1.2");
+        if (android.os.Build.VERSION.SDK_INT >= 24) {
+            ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
+                @Override
+                public WebResourceResponse shouldInterceptRequest(WebResourceRequest r) { return local(r.getUrl()); }
+            });
+        }
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return local(r.getUrl()); }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
@@ -102,6 +117,45 @@ public class MainActivity extends Activity implements SensorEventListener {
         Uri data = getIntent() != null ? getIntent().getData() : null;
         if (b != null) web.restoreState(b);
         else web.loadUrl(data != null ? data.toString() : HOME);
+    }
+
+    /* faylasha gudaha: https://cirday.com/<path> -> assets/www/<path> */
+    private WebResourceResponse local(Uri u) {
+        try {
+            String h = u.getHost(), path = u.getPath();
+            if (h == null || path == null) return null;
+            String a;
+            if (h.equals("cirday.com") || h.equals("www.cirday.com")) {
+                if (path.endsWith("/")) path += "index.html";
+                a = "www" + path;
+            } else if (h.equals("cdnjs.cloudflare.com") && path.endsWith("/three.min.js")) {
+                a = "www/vendor/three.min.js";
+            } else return null;
+            InputStream in = getAssets().open(a);
+            WebResourceResponse res = new WebResourceResponse(mime(a), mime(a).startsWith("text") || a.endsWith(".js") || a.endsWith(".json") ? "utf-8" : null, in);
+            java.util.Map<String, String> hd = new java.util.HashMap<>();
+            hd.put("Access-Control-Allow-Origin", "*");
+            hd.put("Cache-Control", "no-cache");
+            res.setResponseHeaders(hd);
+            return res;
+        } catch (Exception e) { return null; }
+    }
+
+    private static String mime(String a) {
+        String x = a.substring(a.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+        switch (x) {
+            case "html": return "text/html";
+            case "js": return "application/javascript";
+            case "json": return "application/json";
+            case "webmanifest": return "application/manifest+json";
+            case "css": return "text/css";
+            case "svg": return "image/svg+xml";
+            case "webp": return "image/webp";
+            case "png": return "image/png";
+            case "jpg": case "jpeg": return "image/jpeg";
+            case "woff2": return "font/woff2";
+            default: return "application/octet-stream";
+        }
     }
 
     private boolean hasPerm(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }

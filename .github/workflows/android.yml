@@ -18,6 +18,20 @@ jobs:
           yes | $SDKM --licenses > /dev/null || true
           $SDKM "platforms;android-36" "build-tools;36.0.0" > /dev/null || true
           ls $ANDROID_HOME/platforms
+      - name: bundle site (offline)
+        run: |
+          git fetch --depth 1 origin main
+          mkdir -p site
+          git --work-tree=site checkout origin/main -- cirka assets digniin.json
+          git reset -q
+          A=app/src/main/assets/www
+          rm -rf $A && mkdir -p $A/vendor
+          cp -r site/cirka $A/cirka
+          cp -r site/assets $A/assets
+          cp site/digniin.json $A/digniin.json
+          rm -rf $A/assets/play
+          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js -o $A/vendor/three.min.js
+          du -sh $A
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.14.3" }
       - run: gradle :app:bundleRelease :app:assembleRelease --stacktrace
