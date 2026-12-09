@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="CirdayTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/furitaan_bg</item>
+        <item name="android:statusBarColor">#0B0E16</item>
+        <item name="android:navigationBarColor">#0B0E16</item>
+        <item name="android:colorAccent">#E2BA6E</item>
+        <item name="android:windowSplashScreenBackground">@color/cirday_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+    </style>
+</resources>

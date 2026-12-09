@@ -46,10 +46,10 @@ public class MainActivity extends Activity implements SensorEventListener {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         web = new WebView(this);
-        web.setBackgroundColor(0xFF000000);
+        web.setBackgroundColor(0xFF05070F);
         /* Android 15+ (edge-to-edge): bogga waxaa la dhigaa inta u dhexeysa bar-ka sare iyo kan hoose */
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(0xFF0B0E16);
+        root.setBackgroundColor(0xFF05070F);
         root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         root.setOnApplyWindowInsetsListener((v, ins) -> {
             if (android.os.Build.VERSION.SDK_INT >= 30) {
